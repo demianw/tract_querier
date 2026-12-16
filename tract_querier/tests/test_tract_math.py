@@ -8,6 +8,7 @@ import numpy
 import pytest
 
 from tract_querier.tensor import scalar_measures
+from tract_querier.tract_math import tensor_operations
 from tract_querier.tests import datasets
 from tract_querier.tract_math import operations
 from tract_querier.tractography import Tractography
@@ -26,42 +27,66 @@ def test_tract_math_count(script_runner):
     assert ret.success
 
 
-@pytest.mark.parametrize('with_tensor', [(True, False), (False, True)])
+@pytest.mark.parametrize('file_tensors', [
+    (('tensor1',), ()),
+    ((), ('tensor1',)),
+    (('tensor1',), ('tensor2',)),
+    (('tensor2',), ('tensor1',)),
+])
 def test_scalar_compute_most_tractographies_with_and_without_tensor(
-    with_tensor, capsys
+    file_tensors, capsys
 ):
     eigenvalues = numpy.array([3., 1., 1.])
+    measure_names = ['FA', 'MD', 'AX', 'RD', 'GA']
 
-    def tractography(has_tensor):
+    def tractography(tensors):
         tracts = [
             numpy.c_[numpy.arange(n, dtype=float), numpy.zeros(n), numpy.zeros(n)]
             for n in (4, 6)
         ]
         data = {'fa': [numpy.full((len(t), 1), .5) for t in tracts]}
-        if has_tensor:
-            data['tensor1'] = [
+        for tensor in tensors:
+            data[tensor] = [
                 numpy.tile(numpy.diag(eigenvalues).ravel(), (len(t), 1))
                 for t in tracts
             ]
         return Tractography(tracts, data)
 
-    def run(flags):
+    def run(order):
         operations['scalar_compute_most'](
-            [(str(i), tractography(h)) for i, h in enumerate(flags)], 'fa'
+            [(str(i), tractography(file_tensors[i])) for i in order], 'fa'
         )
         return capsys.readouterr().out.strip().splitlines()
 
-    lines = run(with_tensor)
-    rows = list(csv.DictReader(lines, dialect='excel-tab'))
-    # The column order does not depend on the order of the files
-    assert run(with_tensor[::-1])[0] == lines[0]
+    # The header is the one of a single tract carrying all the scalars,
+    # whatever the order of the files
+    present = [t for t in ('tensor1', 'tensor2') if any(t in f for f in file_tensors)]
+    reference = tractography(present)
+    for tensor in present:
+        reference = tensor_operations.decorate_tract_with_measures(reference, tensor)
+    expected_header = ['tract file #'] + list(tensor_operations.compute_all_measures(
+        reference,
+        ['per tract distance weighted mean %s',
+         'per tract distance weighted std %s',
+         'tract volume', 'length mean (mm)', 'length std (mm^2)',
+         'number of tracts'],
+        scalars=['fa'] + [
+            '%s_%s' % (m, t) for t in present for m in measure_names],
+        resolution=1.
+    ).keys())
 
+    lines = run([0, 1])
+    assert lines[0].split('\t') == expected_header
+    assert run([1, 0])[0].split('\t') == expected_header
+
+    rows = list(csv.DictReader(lines, dialect='excel-tab'))
     assert [row['tract file #'] for row in rows] == ['0', '1']
     fa_tensor = scalar_measures.fractional_anisotropy_from_eigenvalues(eigenvalues)
-    for row, has_tensor in zip(rows, with_tensor):
+    for row, tensors in zip(rows, file_tensors):
         assert float(row['per tract distance weighted mean fa']) == .5
-        tensor_fa = float(row['per tract distance weighted mean FA_tensor1'])
-        if has_tensor:
-            numpy.testing.assert_allclose(tensor_fa, fa_tensor, rtol=1e-6)
-        else:
-            assert numpy.isnan(tensor_fa)
+        for tensor in present:
+            tensor_fa = float(row['per tract distance weighted mean FA_' + tensor])
+            if tensor in tensors:
+                numpy.testing.assert_allclose(tensor_fa, fa_tensor, rtol=1e-6)
+            else:
+                assert numpy.isnan(tensor_fa)

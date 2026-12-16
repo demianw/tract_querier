@@ -83,15 +83,17 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
                          'tract volume',
                          'length mean (mm)', 'length std (mm^2)',
                          'number of tracts']
-    tensor_measures = ['FA', 'MD', 'AX', 'RD', 'GA']
+    tensor_scalars = OrderedDict(
+        (t, ['%s_%s' % (m, t) for m in ['FA', 'MD', 'AX', 'RD', 'GA']])
+        for t in ('tensor1', 'tensor2'))
     found_scalars = set(scalars)
     try:
         for default_tract_name, (tract_name, tract) in enumerate(tractographies):
             tract_scalars = list(scalars)
-            for tensor in ('tensor1', 'tensor2'):
+            for tensor, names in tensor_scalars.items():
                 if tensor in tract.tracts_data().keys():
                     tract = tensor_operations.decorate_tract_with_measures(tract, tensor)
-                    tract_scalars.extend('%s_%s' % (m, tensor) for m in tensor_measures)
+                    tract_scalars.extend(names)
             found_scalars.update(tract_scalars)
 
             measurement_dict = tensor_operations.compute_all_measures(
@@ -106,8 +108,7 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
     # column order follows the measure templates, independent of the
     # order of the tractographies
     scalar_order = [
-        s for s in [*scalars, *('%s_%s' % (m, t) for t in ('tensor1', 'tensor2')
-                                for m in tensor_measures)]
+        s for s in [*scalars, *(n for names in tensor_scalars.values() for n in names)]
         if s in found_scalars]
     measures = [
         k for t in measure_templates
@@ -115,7 +116,10 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
     for tract_name, default_tract_name, measurement_dict in measurement_dicts:
         results = set_dictionary_from_use_filenames_as_index(
             optional_flags, tract_name, default_tract_name, results,
-            OrderedDict((k, measurement_dict.get(k, numpy.nan)) for k in measures)
+            OrderedDict(
+                (k, measurement_dict.get(k, numpy.nan) if k.endswith(tuple(tensor_scalars))
+                 else measurement_dict[k])
+                for k in measures)
         )
 
     return results
