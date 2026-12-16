@@ -77,16 +77,18 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
     else:
         scalars = [scalar]
     results = OrderedDict()
+    measurement_dicts = []
     try:
         for default_tract_name, (tract_name, tract) in enumerate(tractographies):
+            tract_scalars = list(scalars)
             # First_decorate_tract
             if 'tensor1' in tract.tracts_data().keys():
                 tract = tensor_operations.decorate_tract_with_measures(tract, 'tensor1')
-                scalars.extend(
+                tract_scalars.extend(
                     ['FA_tensor1', 'MD_tensor1', 'AX_tensor1', 'RD_tensor1', 'GA_tensor1'])
             if 'tensor2' in tract.tracts_data().keys():
                 tract = tensor_operations.decorate_tract_with_measures(tract, 'tensor2')
-                scalars.extend(
+                tract_scalars.extend(
                     ['FA_tensor2', 'MD_tensor2', 'AX_tensor2', 'RD_tensor2', 'GA_tensor2'])
 
             measurement_dict = tensor_operations.compute_all_measures(tract,
@@ -96,13 +98,20 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
                                                      'length mean (mm)', 'length std (mm^2)',
                                                      'number of tracts'
                                                      ],
-                                                    scalars=scalars, resolution=1.)
-            results = set_dictionary_from_use_filenames_as_index(optional_flags,
-                                                                   tract_name, default_tract_name,
-                                                                   results, measurement_dict)
+                                                    scalars=tract_scalars, resolution=1.)
+            measurement_dicts.append((tract_name, default_tract_name, measurement_dict))
     except KeyError:
         traceback.print_exc(file=sys.stdout)
         raise ValueError("Tractography does not contain this tensor data")
+
+    # Tractographies without tensor data lack the tensor measures: fill
+    # them with NaN so that every tractography keeps its own row
+    measures = OrderedDict.fromkeys(k for *_, m in measurement_dicts for k in m)
+    for tract_name, default_tract_name, measurement_dict in measurement_dicts:
+        results = set_dictionary_from_use_filenames_as_index(
+            optional_flags, tract_name, default_tract_name, results,
+            OrderedDict((k, measurement_dict.get(k, numpy.nan)) for k in measures)
+        )
 
     return results
 

@@ -3,6 +3,8 @@
 
 import re
 
+import pytest
+
 from tract_querier.tests import datasets
 
 
@@ -17,3 +19,46 @@ def test_tract_math_count(script_runner):
     ret = script_runner.run(["tract_math", tract_file, "count"])
     assert re.search('[^0-9]6783[^0-9]', ret.stdout) is not None
     assert ret.success
+
+
+@pytest.mark.parametrize('with_tensor', [(True, False), (False, True)])
+def test_scalar_compute_most_tractographies_with_and_without_tensor(
+    with_tensor, capsys
+):
+    import csv
+    import numpy
+    from tract_querier.tractography import Tractography
+    from tract_querier.tract_math import operations
+    from tract_querier.tensor import scalar_measures
+
+    eigenvalues = numpy.array([3., 1., 1.])
+
+    def tractography(has_tensor):
+        tracts = [
+            numpy.c_[numpy.arange(n, dtype=float), numpy.zeros(n), numpy.zeros(n)]
+            for n in (4, 6)
+        ]
+        data = {'fa': [numpy.full((len(t), 1), .5) for t in tracts]}
+        if has_tensor:
+            data['tensor1'] = [
+                numpy.tile(numpy.diag(eigenvalues).ravel(), (len(t), 1))
+                for t in tracts
+            ]
+        return Tractography(tracts, data)
+
+    operations['scalar_compute_most'](
+        [(str(i), tractography(h)) for i, h in enumerate(with_tensor)], 'fa'
+    )
+    rows = list(csv.DictReader(
+        capsys.readouterr().out.strip().splitlines(), dialect='excel-tab'
+    ))
+
+    assert [row['tract file #'] for row in rows] == ['0', '1']
+    fa_tensor = scalar_measures.fractional_anisotropy_from_eigenvalues(eigenvalues)
+    for row, has_tensor in zip(rows, with_tensor):
+        assert float(row['per tract distance weighted mean fa']) == .5
+        tensor_fa = float(row['per tract distance weighted mean FA_tensor1'])
+        if has_tensor:
+            numpy.testing.assert_allclose(tensor_fa, fa_tensor, rtol=1e-6)
+        else:
+            assert numpy.isnan(tensor_fa)
