@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 import sys
 import itertools
-from argparse import ArgumentParser, FileType, REMAINDER
+import os
+from argparse import ArgumentParser, ArgumentTypeError, REMAINDER
 
 import traceback
 
@@ -24,6 +25,12 @@ def tract_math_operation(help_text, needs_one_tract=True):
         func.needs_one_tract = needs_one_tract
         return func
     return internal_decorator
+
+
+def _existing_file(filename):
+    if not os.path.isfile(filename):
+        raise ArgumentTypeError(f"can't open '{filename}': no such file")
+    return filename
 
 
 def _build_arg_parser():
@@ -72,7 +79,7 @@ def _build_arg_parser():
 
     parser = ArgumentParser(usage=usage)
     parser.add_argument('tractographies', nargs=max(
-        n_tracts, 1), help='tractography files', type=FileType('r'))
+        n_tracts, 1), help='tractography files', type=_existing_file)
     parser.add_argument('operation', type=str, choices=operations_names,
                         help="operation to use")
     parser.add_argument('operation_parameters', type=str, nargs=REMAINDER,
@@ -92,17 +99,17 @@ def main():
 
     if (args.operation in operations) and operations[args.operation].needs_one_tract:
         tractography = tractography_from_files(
-            [f.name for f in args.tractographies])
+            args.tractographies)
     else:
         tractography = []
         try:
             for f in args.tractographies:
                 # For each tractography file, pass a tuple of (tractography
                 # filename, tractography instance) to tractography list.
-                tractography.append((f.name, tractography_from_files(f.name)))
+                tractography.append((f, tractography_from_files(f)))
         except IOError as e:
             # print >>sys.stderr, "Error reading file ", f.name, "(%s)" % repr(e)
-            print(sys.stderr, "Error reading file ", f.name, "(%s)" % repr(e))
+            print(sys.stderr, "Error reading file ", f, "(%s)" % repr(e))
 
     if args.operation in operations:
         try:

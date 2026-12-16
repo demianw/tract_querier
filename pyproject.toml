@@ -17,6 +17,11 @@ authors = [
 classifiers = [
     "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX",
@@ -29,7 +34,7 @@ dependencies = [
     "vtk>8.1.0"
 ]
 dynamic = ["version"]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 
 [project.optional-dependencies]
 doc = [
@@ -68,3 +73,12 @@ find = {}  # Scanning implicit namespaces is active by default
 
 [tool.setuptools_scm]
 write_to = "tract_querier/_version.py"
+
+[tool.pytest.ini_options]
+filterwarnings = [
+    "error::DeprecationWarning",
+    "error::PendingDeprecationWarning",
+    # VTK >= 9.6 deprecates vtkCellArray.GetData/SetCells; PR #124 replaces
+    # them. Remove this line once it is merged.
+    "ignore:Call to deprecated method (GetData|SetCells):DeprecationWarning",
+]
