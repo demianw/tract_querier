@@ -40,16 +40,12 @@ def test_tract_tract_confidence_assigns_every_tract_to_a_bin(tmp_path):
         tractography, str(bins), 'fa', str(tmp_path / 'out.trk')
     )
 
-    lengths = numpy.array([len(t) - 1 for t in tracts])
-    _, edges = numpy.histogram(lengths, bins=bins)
     tprob = numpy.array([p[0, 0] for p in tractography.tracts_data()['tprob']])
     tprob_bin = numpy.array(
         [b[0, 0] for b in tractography.tracts_data()['tprob_bin']]
     )
-    assert (tprob > 0).all()
-    for low, high in zip(edges[:-1], edges[1:]):
-        in_bin = (low <= lengths) & (
-            (lengths < high) | ((high == edges[-1]) & (lengths == high))
-        )
-        numpy.testing.assert_allclose(tprob[in_bin].sum(), 1)
-        numpy.testing.assert_array_equal(tprob_bin[in_bin], low)
+    # Lengths 3..9 fall in bins [3, 5), [5, 7), [7, 9] (last bin closed)
+    numpy.testing.assert_allclose(
+        tprob, [2 / 3, 1 / 3, 2 / 3, 1 / 3, 4 / 7, 2 / 7, 1 / 7]
+    )
+    numpy.testing.assert_array_equal(tprob_bin, [3, 3, 5, 5, 7, 7, 7])
