@@ -672,7 +672,7 @@ class RewriteChangeNotInPrescedence(ast.NodeTransformer):
         )]
 
         if (len(values_which_are_not_in_op) == len(node.values) - 1):
-            return node
+            return self.generic_visit(node)
 
         old_CompareNode = node.values[len(values_which_are_not_in_op) + 1]
         new_CompareNodeLeft = ast.copy_location(
