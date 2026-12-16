@@ -402,16 +402,16 @@ def tract_tract_confidence(optional_flags, tractography, bins, qty, file_output=
     tracts_length_bin = []
     for i, tract in enumerate(tracts):
         lengths[i] = tract_operations.tract_length(tract)
-        tracts_prob_data.append(numpy.zeros(len(tract)))
-        tracts_length_bin.append(numpy.zeros(len(tract)))
+        tracts_prob_data.append(numpy.zeros((len(tract), 1)))
+        tracts_length_bin.append(numpy.zeros((len(tract), 1)))
 
     length_histogram_counts, length_histogram_bins = numpy.histogram(
-        lengths, normed=True, bins=bins)
+        lengths, density=True, bins=bins)
 
-    for i in range(1, bins):
+    tracts_bin = numpy.digitize(lengths, length_histogram_bins[1:-1])
+    for i in range(1, bins + 1):
         tract_log_prob = []
-        indices_bin = ((length_histogram_bins[
-                       i - 1] < lengths) * (lengths < length_histogram_bins[i])).nonzero()[0]
+        indices_bin = (tracts_bin == i - 1).nonzero()[0]
         if len(indices_bin) == 0:
             continue
 
