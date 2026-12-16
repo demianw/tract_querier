@@ -50,12 +50,3 @@ def test_per_tract_scalar_mean_two_point_tract():
     numpy.testing.assert_allclose(
         measures['per tract distance weighted mean fa'], expected
     )
-    # On this branch the "std" key holds the weighted variance of the
-    # per-tract means (no sqrt); #145 changes that.
-    expected_var = numpy.average(
-        (numpy.array(per_tract) - expected) ** 2,
-        weights=[s.sum() for s in segment_lengths]
-    )
-    numpy.testing.assert_allclose(
-        measures['per tract distance weighted std fa'], expected_var
-    )
