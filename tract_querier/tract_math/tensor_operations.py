@@ -70,10 +70,12 @@ def compute_all_measures(tractography, desired_keys_list, scalars=None, resoluti
                 (weighted_scalars[:, 0] - mean) ** 2, weights=weighted_scalars[:, 1])
             unordered_results[mean_key] = mean
             unordered_results[std_key] = std
-        mii = desired_keys_list.index('per tract distance weighted mean %s')
-        desired_keys_list[mii:mii + 1] = mean_keys_list
-        sii = desired_keys_list.index('per tract distance weighted std %s')
-        desired_keys_list[sii:sii + 1] = std_keys_list
+        if 'per tract distance weighted mean %s' in desired_keys_list:
+            mii = desired_keys_list.index('per tract distance weighted mean %s')
+            desired_keys_list[mii:mii + 1] = mean_keys_list
+        if 'per tract distance weighted std %s' in desired_keys_list:
+            sii = desired_keys_list.index('per tract distance weighted std %s')
+            desired_keys_list[sii:sii + 1] = std_keys_list
     # Make Ordered Dictionary
     ordered_dict = OrderedDict()
     for key in desired_keys_list:
