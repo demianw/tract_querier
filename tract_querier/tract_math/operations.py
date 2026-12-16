@@ -100,9 +100,10 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
             results = set_dictionary_from_use_filenames_as_index(optional_flags,
                                                                    tract_name, default_tract_name,
                                                                    results, measurement_dict)
-    except KeyError:
+    except KeyError as missing_data:
         traceback.print_exc(file=sys.stdout)
-        raise ValueError("Tractography does not contain this tensor data")
+        raise ValueError(
+            "Tractography %s does not contain the data %s" % (tract_name, missing_data))
 
     return results
 
