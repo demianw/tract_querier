@@ -22,31 +22,28 @@ def match(pattern, data, vars=None):
     return same, vars
 
 
-@pytest.mark.skip()
-def test_rewrite_notin_precedence():
-    code1 = "a and b not in c"
-    code2 = "(a and b) not in c"
-    code3 = "a and (b not in c)"
-    code4 = "(b not in c) and a"
+def rewrite_not_in(code):
+    tree = ast.parse(code)
+    query_processor.RewriteChangeNotInPrescedence().visit(tree)
+    return ast.dump(tree)
 
-    rw = query_processor.RewriteChangeNotInPrescedence()
 
-    tree1 = ast.parse(code1)
-    tree2 = ast.parse(code2)
-    tree3 = ast.parse(code3)
-
-    tree1_rw = ast.parse(code1)
-    tree2_rw = ast.parse(code2)
-    tree3_rw = ast.parse(code3)
-
-    rw.visit(tree1_rw)
-    rw.visit(tree2_rw)
-    rw.visit(tree3_rw)
-
-    assert ast.dump(tree1) != ast.dump(tree2)
-    assert ast.dump(tree2) == ast.dump(tree2_rw)
-    assert ast.dump(tree1_rw) == ast.dump(tree2)
-
-    assert ast.dump(tree3) == ast.dump(tree3_rw)
-
-    assert ast.dump(tree1) == ast.dump(tree3_rw)
+@pytest.mark.parametrize('code, expected', [
+    # `not in` binds looser than the boolean operators
+    ("a and b not in c", "(a and b) not in c"),
+    ("a or b not in c", "(a or b) not in c"),
+    ("(a and b) not in c", "(a and b) not in c"),
+    ("a and b not in c and d", "((a and b) not in c) and d"),
+    # Python drops the parentheses, so these are the same query as the first
+    ("a and (b not in c)", "(a and b) not in c"),
+    ("(b not in c) and a", "(b not in c) and a"),
+    # nested boolean operators are rewritten too
+    ("a or b and c not in d", "a or ((b and c) not in d)"),
+    ("f(a or b and c not in d)", "f(a or ((b and c) not in d))"),
+    (
+        "(a or b and c not in d) and e not in f",
+        "((a or ((b and c) not in d)) and e) not in f"
+    ),
+])
+def test_rewrite_notin_precedence(code, expected):
+    assert rewrite_not_in(code) == ast.dump(ast.parse(expected))
