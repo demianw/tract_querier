@@ -34,8 +34,9 @@ def rewrite_not_in(code):
     ("a or b not in c", "(a or b) not in c"),
     ("(a and b) not in c", "(a and b) not in c"),
     ("a and b not in c and d", "((a and b) not in c) and d"),
-    # Python drops the parentheses, so these are the same query as the first
+    # Python drops the parentheses, so this is the same query as the first
     ("a and (b not in c)", "(a and b) not in c"),
+    # a leading not-in operand is not rewritten
     ("(b not in c) and a", "(b not in c) and a"),
     # nested boolean operators are rewritten too
     ("a or b and c not in d", "a or ((b and c) not in d)"),
