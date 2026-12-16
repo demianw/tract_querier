@@ -167,6 +167,7 @@ def test_save_trk_voxel_header():
 
     assert_array_equal(trk_file.header['voxel_sizes'], [2, 2, 2])
     assert trk_file.header['voxel_order'] == b'LAS'
+    # Regression guard only: nibabel inverts with the header it wrote, so this passes on master too.
     assert allclose(trk_file.streamlines[0], points, atol=1e-4)
 
 
