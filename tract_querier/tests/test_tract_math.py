@@ -26,6 +26,7 @@ def test_tract_math_count(script_runner):
 
 def test_tract_mask_rounds_to_nearest_voxel():
     image = nibabel.Nifti1Image(numpy.zeros((4, 4, 4)), numpy.eye(4))
+    # The 2.5 tie is deliberate: np.round rounds half to even, as compute_tract_label_indices does.
     tractography = Tractography([numpy.array([[.7, 1.2, 2.6], [2.4, 2.5, .3]])])
     expected = numpy.zeros((4, 4, 4))
     expected[1, 1, 3] = expected[2, 2, 0] = 1
