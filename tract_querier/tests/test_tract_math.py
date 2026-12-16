@@ -3,7 +3,11 @@
 
 import re
 
+import numpy
+
 from tract_querier.tests import datasets
+from tract_querier.tract_math.tensor_operations import compute_all_measures
+from tract_querier.tractography import Tractography
 
 
 def test_help_option(script_runner):
@@ -20,13 +24,11 @@ def test_tract_math_count(script_runner):
 
 
 def test_compute_all_measures_mean_or_std_only():
-    import numpy
-    from tract_querier.tractography import Tractography
-    from tract_querier.tract_math.tensor_operations import compute_all_measures
-
     tractography = Tractography(
-        [numpy.array([[0., 0., 0.], [1., 0., 0.], [3., 0., 0.]])],
-        {'fa': [numpy.array([[.2], [.4], [.6]])]}
+        [numpy.array([[0., 0., 0.], [1., 0., 0.], [3., 0., 0.]]),
+         numpy.array([[0., 0., 0.], [2., 0., 0.], [3., 0., 0.]])],
+        {'fa': [numpy.array([[.2], [.4], [.6]]),
+                numpy.array([[.1], [.3], [.5]])]}
     )
     both = compute_all_measures(
         tractography,
