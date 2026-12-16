@@ -31,8 +31,12 @@ def tractography_from_vtk_files(vtk_file_names):
 
 
 def tractography_to_vtk_file(vtk_file_name, tractography):
-    tracts_data = dict(getattr(tractography, 'active_arrays', {}))
-    tracts_data.update(tractography.tracts_data())
+    data = tractography.tracts_data()
+    tracts_data = {
+        k: v for k, v in getattr(tractography, 'active_arrays', {}).items()
+        if v in data
+    }
+    tracts_data.update(data)
     return write_vtkPolyData(
         vtk_file_name,
         tractography.tracts(),

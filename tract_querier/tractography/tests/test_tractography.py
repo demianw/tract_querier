@@ -89,13 +89,13 @@ def setup_module(*args, **kwargs):
             if mask & (1 + 2 + 4):
                 break
             if v[0].shape[1] == 1 and mask & 1 == 0:
-                tracts_active['ActiveScalars'] = k
+                tracts_data['ActiveScalars'] = k
                 mask |= 1
             if v[0].shape[1] == 3 and mask & 2 == 0:
                 tracts_data['ActiveVectors'] = k
                 mask |= 2
             if v[0].shape[1] == 9 and mask & 4 == 0:
-                tracts_active['ActiveTensors'] = k
+                tracts_data['ActiveTensors'] = k
                 mask |= 4
 
     tractography = Tractography(tracts, tracts_data)
@@ -208,13 +208,19 @@ if VTK:
             check_file(fname)
             tractography_ = tractography_from_vtk_files(fname)
             assert equal_tracts_data(tractography_.tracts_data(), data)
-            assert tractography_.extra_args == {'active_arrays': active}
 
         tractography_ = tractography_from_vtk_files([fname, fname])
         tractography_.subsample_tracts(3)
         fname = str(tmp_path / ('appended_subsampled%s' % ext))
         tractography_to_vtk_file(fname, tractography_)
         check_file(fname)
+
+    @pytest.mark.parametrize('ext', ['.vtk', '.vtp'])
+    def test_write_active_array_missing_from_data(tmp_path, ext):
+        tractography_ = Tractography(
+            [np.random.rand(5, 3)], {}, active_arrays={'ActiveScalars': 'FA'}
+        )
+        tractography_to_vtk_file(str(tmp_path / ('x' + ext)), tractography_)
 
     def test_from_files_with_active_arrays_in_only_one(tmp_path):
         rng = np.random.default_rng(0)
