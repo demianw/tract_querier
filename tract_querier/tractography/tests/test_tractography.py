@@ -144,6 +144,33 @@ def test_append():
     assert(equal_tracts_data(tractography.tracts_data(), new_data))
 
 
+def test_save_trk_voxel_header():
+    import tempfile
+    import os
+    import nibabel as nib
+
+    # 2 mm LAS affine: TrackVis readers place points with voxel_sizes and
+    # voxel_order, so both must agree with the affine.
+    affine = np.diag([-2., 2., 2., 1.])
+    affine[:3, 3] = [90, -126, -72]
+    voxels = np.array([[45., 60., 30.], [46., 61., 31.]])
+    points = nib.affines.apply_affine(affine, voxels)
+
+    fname = tempfile.mkstemp('.trk')[1]
+    tractography_to_trackvis_file(
+        fname, Tractography([points]),
+        affine=affine, image_dimensions=[91, 109, 91]
+    )
+
+    trk_file = nib.streamlines.load(fname)
+    os.remove(fname)
+
+    assert_array_equal(trk_file.header['voxel_sizes'], [2, 2, 2])
+    assert trk_file.header['voxel_order'] == b'LAS'
+    # Regression guard only: nibabel inverts with the header it wrote, so this passes on master too.
+    assert allclose(trk_file.streamlines[0], points, atol=1e-4)
+
+
 if VTK:
     def test_saveload_vtk():
         import tempfile

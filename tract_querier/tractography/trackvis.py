@@ -19,6 +19,8 @@ def tractography_to_trackvis_file(filename, tractography, affine=None, image_dim
         raise ValueError("Affine transform has to be provided")
 
     trk_header['voxel_to_rasmm'] = affine
+    trk_header['voxel_sizes'] = nib.affines.voxel_sizes(affine)
+    trk_header['voxel_order'] = ''.join(nib.aff2axcodes(affine))
     if image_dimensions is not None:
         trk_header["dimensions"] = image_dimensions
     elif hasattr(tractography, 'image_dimensions'):
