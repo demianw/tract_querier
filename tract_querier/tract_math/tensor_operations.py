@@ -60,7 +60,7 @@ def compute_all_measures(tractography, desired_keys_list, scalars=None, resoluti
             for line_index, t_data in enumerate(tractography.tracts()):
                 tdiff = numpy.sqrt((numpy.diff(t_data, axis=0) ** 2).sum(-1))
                 length = tdiff.sum()
-                values = scalars[line_index][1:].squeeze()
+                values = scalars[line_index][1:].reshape(len(tdiff))
                 average = numpy.average(values, weights=tdiff)
                 weighted_scalars[line_index, 0] = average
                 weighted_scalars[line_index, 1] = length
