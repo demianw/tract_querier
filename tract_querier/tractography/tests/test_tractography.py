@@ -143,6 +143,7 @@ def test_load_trk_and_vtk_files(tmp_path):
 
     merged = tractography_from_files([trk, vtk])
 
+    assert(len(merged.tracts()) == 2 * len(tracts))
     assert(equal_tracts(merged.tracts(), chain(tracts, tracts)))
 
 
