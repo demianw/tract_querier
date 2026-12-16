@@ -144,6 +144,38 @@ def test_append():
     assert(equal_tracts_data(tractography.tracts_data(), new_data))
 
 
+@pytest.mark.skipif(not VTK, reason='VTK not installed')
+def test_vtk_point_data_length_error_names_the_array():
+    from ..vtkInterface import tracts_to_vtkPolyData
+
+    with pytest.raises(ValueError, match='Data in FA does not'):
+        tracts_to_vtkPolyData(
+            [np.zeros((3, 3)), np.zeros((4, 3))], {'FA': [np.zeros((3, 1))]}
+        )
+
+
+@pytest.mark.skipif(not VTK, reason='VTK not installed')
+@pytest.mark.parametrize('ext', ['.vtk', '.vtp'])
+@pytest.mark.parametrize('dtype', [np.float64, np.int32, np.float16, bool])
+def test_saveload_vtk_keeps_point_data_values(tmp_path, ext, dtype):
+    rng = np.random.default_rng(0)
+    shapes = [(5, 1), (7, 1)]
+    if np.issubdtype(dtype, np.integer):
+        values = [rng.integers(np.iinfo(dtype).max, size=s, dtype=dtype) for s in shapes]
+    else:
+        values = [rng.random(s).astype(dtype) for s in shapes]
+    tractography_ = Tractography(
+        [rng.random((s[0], 3)) for s in shapes], {'x': values}
+    )
+
+    fname = str(tmp_path / ('tracts%s' % ext))
+    tractography_to_vtk_file(fname, tractography_)
+    new_values = tractography_from_vtk_files(fname).tracts_data()['x']
+
+    for value, new_value in zip(values, new_values):
+        assert_array_equal(new_value, value)
+
+
 if VTK:
     def test_saveload_vtk():
         import tempfile
