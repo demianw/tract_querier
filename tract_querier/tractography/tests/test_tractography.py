@@ -132,6 +132,21 @@ def test_subsample_tracts():
     assert(not tractography.are_tracts_filtered())
 
 
+@pytest.mark.skipif(not VTK, reason='VTK not installed')
+def test_load_trk_and_vtk_files(tmp_path):
+    tractography_ = Tractography(tracts)
+    trk, vtk = str(tmp_path / 'a.trk'), str(tmp_path / 'b.vtk')
+    tractography_to_file(
+        trk, tractography_, affine=eye(4), image_dimensions=ones(3)
+    )
+    tractography_to_file(vtk, tractography_)
+
+    merged = tractography_from_files([trk, vtk])
+
+    assert(len(merged.tracts()) == 2 * len(tracts))
+    assert(equal_tracts(merged.tracts(), chain(tracts, tracts)))
+
+
 def test_append():
     old_tracts = copy.deepcopy(tractography.tracts())
     new_data = {}
