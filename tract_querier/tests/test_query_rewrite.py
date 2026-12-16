@@ -44,6 +44,11 @@ def rewrite_not_in(code):
         "(a or b and c not in d) and e not in f",
         "((a or ((b and c) not in d)) and e) not in f"
     ),
+    ("a and b or c not in d", "(a and b or c) not in d"),
+    (
+        "a and b not in c or d not in e",
+        "((a and b) not in c or d) not in e"
+    ),
 ])
 def test_rewrite_notin_precedence(code, expected):
     assert rewrite_not_in(code) == ast.dump(ast.parse(expected))
