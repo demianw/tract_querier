@@ -67,7 +67,7 @@ class Tractography:
             tracts_data = {}
 
         if len(self._tracts) == 0:
-            self._tracts = tracts
+            self._tracts = list(tracts)
             self._tracts_data = tracts_data
             appending = False
         else:
