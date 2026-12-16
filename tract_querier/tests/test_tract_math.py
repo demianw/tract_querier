@@ -3,7 +3,11 @@
 
 import re
 
+import numpy
+
 from tract_querier.tests import datasets
+from tract_querier.tract_math import tensor_operations
+from tract_querier.tractography import Tractography
 
 
 def test_help_option(script_runner):
@@ -20,15 +24,13 @@ def test_tract_math_count(script_runner):
 
 
 def test_per_tract_scalar_mean_two_point_tract():
-    import numpy
-    from tract_querier.tractography import Tractography
-    from tract_querier.tract_math import tensor_operations
-
     tracts = [
         numpy.array([[0., 0., 0.], [2., 0., 0.]]),
         numpy.array([[0., 0., 0.], [1., 0., 0.], [3., 0., 0.]]),
     ]
     fa = [numpy.array([[.1], [.3]]), numpy.array([[.2], [.4], [.6]])]
+    # The std key must be requested too: compute_all_measures calls
+    # desired_keys_list.index on it when expanding the per-scalar keys.
     measures = tensor_operations.compute_all_measures(
         Tractography(tracts, {'fa': fa}),
         ['per tract distance weighted mean %s',
@@ -47,4 +49,13 @@ def test_per_tract_scalar_mean_two_point_tract():
     )
     numpy.testing.assert_allclose(
         measures['per tract distance weighted mean fa'], expected
+    )
+    # On this branch the "std" key holds the weighted variance of the
+    # per-tract means (no sqrt); #145 changes that.
+    expected_var = numpy.average(
+        (numpy.array(per_tract) - expected) ** 2,
+        weights=[s.sum() for s in segment_lengths]
+    )
+    numpy.testing.assert_allclose(
+        measures['per tract distance weighted std fa'], expected_var
     )
