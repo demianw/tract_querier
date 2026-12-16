@@ -297,10 +297,13 @@ def tracts_to_vtkPolyData(tracts, tracts_data={}, lines_indices=None):
             value_ = value
         else:
             raise ValueError(
-                "Data in %s does not have the correct number of items")
+                "Data in %s does not have the correct number of items" % name)
 
+        value_ = np.asarray(value_)
         vtk_value = ns.numpy_to_vtk(
-            np.ascontiguousarray(value_, dtype=ns.get_vtk_to_numpy_typemap()[vtk.VTK_FLOAT]),
+            np.ascontiguousarray(value_, dtype=np.promote_types(
+                value_.dtype, ns.get_vtk_to_numpy_typemap()[vtk.VTK_FLOAT]
+            )),
             deep=True
         )
         vtk_value.SetName(name)
