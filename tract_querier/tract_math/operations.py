@@ -73,8 +73,7 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
     if scalar == 'all':
         get_reference_tract = tractographies[0][1]
         scalars = [
-            s for s, v in get_reference_tract.tracts_data().items()
-            if not s.startswith("tensor") and not isinstance(v, str)]
+            s for s in get_reference_tract.tracts_data().keys() if not s.startswith("tensor")]
     else:
         scalars = [scalar]
     results = OrderedDict()
@@ -186,10 +185,7 @@ def tract_dump(optional_flags, tractography):
     res['y'] = []
     res['z'] = []
 
-    data = {
-        k: v for k, v in tractography.tracts_data().items()
-        if not isinstance(v, str)
-    }
+    data = tractography.tracts_data()
 
     for k in data.keys():
         res[k] = []

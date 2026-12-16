@@ -118,8 +118,7 @@ class Tractography:
                 raise ValueError("Tract data to append not compatible")
 
             for k, v in tracts_data.items():
-                if not isinstance(v, str):
-                    self._tracts_data[k] += v
+                self._tracts_data[k] += v
 
             self._tracts += tracts
 
@@ -157,8 +156,8 @@ class Tractography:
         self._subsampled_tracts = []
         self._subsampled_data = {}
 
-        for k, v in self._tracts_data.items():
-            self._subsampled_data[k] = v if isinstance(v, str) else []
+        for k in self._tracts_data:
+            self._subsampled_data[k] = []
 
         for i in range(len(self._tracts)):
             f = self._tracts[i]
