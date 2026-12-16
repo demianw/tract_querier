@@ -8,23 +8,39 @@ from functools import reduce
 
 
 def tractography_from_vtk_files(vtk_file_names):
-    tr = Tractography()
+    tr = None
 
     if isinstance(vtk_file_names, str):
         vtk_file_names = [vtk_file_names]
 
     for file_name in vtk_file_names:
         tracts = read_vtkPolyData(file_name)
-        tr.append(tracts.tracts(), tracts.tracts_data())
+        if tr is None:
+            # the active arrays of the first file are kept
+            tr = Tractography(
+                tracts.tracts(), tracts.tracts_data(),
+                **tracts.extra_args
+            )
+        else:
+            tr.append(tracts.tracts(), tracts.tracts_data())
+
+    if tr is None:
+        tr = Tractography()
 
     return tr
 
 
 def tractography_to_vtk_file(vtk_file_name, tractography):
+    data = tractography.tracts_data()
+    tracts_data = {
+        k: v for k, v in getattr(tractography, 'active_arrays', {}).items()
+        if v in data
+    }
+    tracts_data.update(data)
     return write_vtkPolyData(
         vtk_file_name,
         tractography.tracts(),
-        tractography.tracts_data()
+        tracts_data
     )
 
 
@@ -105,9 +121,11 @@ def vtkPolyData_to_tracts(polydata, return_tractography_object=True):
 
     tracts, data = vtkPolyData_dictionary_to_tracts_and_data(result)
     if return_tractography_object:
-        tr = Tractography()
-        tr.append(tracts, data)
-        return tr
+        active_arrays = dict(
+            (k, v) for k, v in result['pointData'].items()
+            if isinstance(v, str)
+        )
+        return Tractography(tracts, data, active_arrays=active_arrays)
     else:
         return tracts, data
 
