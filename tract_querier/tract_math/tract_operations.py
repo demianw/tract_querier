@@ -35,7 +35,7 @@ def tract_probability_map(image, tractography):
 
     probability_map = numpy.zeros_like(image_data, dtype=float)
     for ijk_points in ijk_tracts:
-        ijk_clipped = ijk_points.clip(
+        ijk_clipped = ijk_points.round().clip(
             (0, 0, 0), numpy.array(image_data.shape) - 1
         ).astype(int)
 
@@ -49,7 +49,7 @@ def tract_mask(image, tractography):
     ijk_points = tract_in_ijk(image, tractography)
     image_data = image.get_fdata()
 
-    ijk_clipped = ijk_points.clip(
+    ijk_clipped = ijk_points.round().clip(
         (0, 0, 0), numpy.array(image_data.shape) - 1
     ).astype(int)
 
