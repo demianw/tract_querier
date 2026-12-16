@@ -175,6 +175,45 @@ if VTK:
 
         os.remove(fname)
 
+    @pytest.mark.parametrize('ext', ['.vtk', '.vtp'])
+    def test_saveload_vtk_keeps_active_arrays(tmp_path, ext):
+        import vtk
+
+        rng = np.random.default_rng(0)
+        lengths = (5, 7)
+        data = {
+            'FA': [rng.random((n, 1)) for n in lengths],
+            'tensors': [rng.random((n, 9)) for n in lengths],
+            'ActiveScalars': 'FA',
+            'ActiveTensors': 'tensors',
+        }
+        tractography_ = Tractography([rng.random((n, 3)) for n in lengths], data)
+
+        def check_file(fname):
+            reader = (
+                vtk.vtkXMLPolyDataReader() if ext == '.vtp'
+                else vtk.vtkPolyDataReader()
+            )
+            reader.SetFileName(fname)
+            reader.Update()
+            point_data = reader.GetOutput().GetPointData()
+            assert point_data.GetScalars().GetName() == data['ActiveScalars']
+            assert point_data.GetTensors().GetName() == data['ActiveTensors']
+            assert point_data.GetNumberOfArrays() == 2
+
+        for step in range(2):
+            fname = str(tmp_path / ('%d%s' % (step, ext)))
+            tractography_to_vtk_file(fname, tractography_)
+            check_file(fname)
+            tractography_ = tractography_from_vtk_files(fname)
+            assert equal_tracts_data(tractography_.tracts_data(), data)
+
+        tractography_ = tractography_from_vtk_files([fname, fname])
+        tractography_.subsample_tracts(3)
+        fname = str(tmp_path / ('appended_subsampled%s' % ext))
+        tractography_to_vtk_file(fname, tractography_)
+        check_file(fname)
+
 
 def test_saveload_trk():
     import tempfile

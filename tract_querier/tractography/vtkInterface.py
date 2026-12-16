@@ -196,6 +196,11 @@ def vtkPolyData_dictionary_to_tracts_and_data(dictionary):
                     ]
                 )
 
+        tract_data.update(
+            (k, v) for k, v in dictionary['pointData'].items()
+            if isinstance(v, str)
+        )
+
     return tracts, tract_data
 
 
