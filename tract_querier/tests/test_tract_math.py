@@ -1,11 +1,16 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
+import csv
 import re
 
+import numpy
 import pytest
 
+from tract_querier.tensor import scalar_measures
 from tract_querier.tests import datasets
+from tract_querier.tract_math import operations
+from tract_querier.tractography import Tractography
 
 
 def test_help_option(script_runner):
@@ -25,12 +30,6 @@ def test_tract_math_count(script_runner):
 def test_scalar_compute_most_tractographies_with_and_without_tensor(
     with_tensor, capsys
 ):
-    import csv
-    import numpy
-    from tract_querier.tractography import Tractography
-    from tract_querier.tract_math import operations
-    from tract_querier.tensor import scalar_measures
-
     eigenvalues = numpy.array([3., 1., 1.])
 
     def tractography(has_tensor):
