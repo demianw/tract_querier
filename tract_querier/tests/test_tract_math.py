@@ -3,7 +3,12 @@
 
 import re
 
+import nibabel
+import numpy
+
 from tract_querier.tests import datasets
+from tract_querier.tract_math import tract_operations
+from tract_querier.tractography import Tractography
 
 
 def test_help_option(script_runner):
@@ -20,11 +25,6 @@ def test_tract_math_count(script_runner):
 
 
 def test_tract_mask_rounds_to_nearest_voxel():
-    import nibabel
-    import numpy
-    from tract_querier.tractography import Tractography
-    from tract_querier.tract_math import tract_operations
-
     image = nibabel.Nifti1Image(numpy.zeros((4, 4, 4)), numpy.eye(4))
     tractography = Tractography([numpy.array([[.7, 1.2, 2.6], [2.4, 2.5, .3]])])
     expected = numpy.zeros((4, 4, 4))
