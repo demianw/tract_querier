@@ -45,12 +45,16 @@ def test_scalar_compute_most_tractographies_with_and_without_tensor(
             ]
         return Tractography(tracts, data)
 
-    operations['scalar_compute_most'](
-        [(str(i), tractography(h)) for i, h in enumerate(with_tensor)], 'fa'
-    )
-    rows = list(csv.DictReader(
-        capsys.readouterr().out.strip().splitlines(), dialect='excel-tab'
-    ))
+    def run(flags):
+        operations['scalar_compute_most'](
+            [(str(i), tractography(h)) for i, h in enumerate(flags)], 'fa'
+        )
+        return capsys.readouterr().out.strip().splitlines()
+
+    lines = run(with_tensor)
+    rows = list(csv.DictReader(lines, dialect='excel-tab'))
+    # The column order does not depend on the order of the files
+    assert run(with_tensor[::-1])[0] == lines[0]
 
     assert [row['tract file #'] for row in rows] == ['0', '1']
     fa_tensor = scalar_measures.fractional_anisotropy_from_eigenvalues(eigenvalues)

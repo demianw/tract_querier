@@ -78,35 +78,40 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
         scalars = [scalar]
     results = OrderedDict()
     measurement_dicts = []
+    measure_templates = ['per tract distance weighted mean %s',
+                         'per tract distance weighted std %s',
+                         'tract volume',
+                         'length mean (mm)', 'length std (mm^2)',
+                         'number of tracts']
+    tensor_measures = ['FA', 'MD', 'AX', 'RD', 'GA']
+    found_scalars = set(scalars)
     try:
         for default_tract_name, (tract_name, tract) in enumerate(tractographies):
             tract_scalars = list(scalars)
-            # First_decorate_tract
-            if 'tensor1' in tract.tracts_data().keys():
-                tract = tensor_operations.decorate_tract_with_measures(tract, 'tensor1')
-                tract_scalars.extend(
-                    ['FA_tensor1', 'MD_tensor1', 'AX_tensor1', 'RD_tensor1', 'GA_tensor1'])
-            if 'tensor2' in tract.tracts_data().keys():
-                tract = tensor_operations.decorate_tract_with_measures(tract, 'tensor2')
-                tract_scalars.extend(
-                    ['FA_tensor2', 'MD_tensor2', 'AX_tensor2', 'RD_tensor2', 'GA_tensor2'])
+            for tensor in ('tensor1', 'tensor2'):
+                if tensor in tract.tracts_data().keys():
+                    tract = tensor_operations.decorate_tract_with_measures(tract, tensor)
+                    tract_scalars.extend('%s_%s' % (m, tensor) for m in tensor_measures)
+            found_scalars.update(tract_scalars)
 
-            measurement_dict = tensor_operations.compute_all_measures(tract,
-                                                    ['per tract distance weighted mean %s',
-                                                     'per tract distance weighted std %s',
-                                                     'tract volume',
-                                                     'length mean (mm)', 'length std (mm^2)',
-                                                     'number of tracts'
-                                                     ],
-                                                    scalars=tract_scalars, resolution=1.)
+            measurement_dict = tensor_operations.compute_all_measures(
+                tract, list(measure_templates), scalars=tract_scalars, resolution=1.)
             measurement_dicts.append((tract_name, default_tract_name, measurement_dict))
     except KeyError:
         traceback.print_exc(file=sys.stdout)
         raise ValueError("Tractography does not contain this tensor data")
 
     # Tractographies without tensor data lack the tensor measures: fill
-    # them with NaN so that every tractography keeps its own row
-    measures = OrderedDict.fromkeys(k for *_, m in measurement_dicts for k in m)
+    # them with NaN so that every tractography keeps its own row. The
+    # column order follows the measure templates, independent of the
+    # order of the tractographies
+    scalar_order = [
+        s for s in [*scalars, *('%s_%s' % (m, t) for t in ('tensor1', 'tensor2')
+                                for m in tensor_measures)]
+        if s in found_scalars]
+    measures = [
+        k for t in measure_templates
+        for k in ([t % s for s in scalar_order] if '%s' in t else [t])]
     for tract_name, default_tract_name, measurement_dict in measurement_dicts:
         results = set_dictionary_from_use_filenames_as_index(
             optional_flags, tract_name, default_tract_name, results,
