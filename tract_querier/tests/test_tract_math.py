@@ -3,7 +3,12 @@
 
 import re
 
+import numpy
+import pytest
+
 from tract_querier.tests import datasets
+from tract_querier.tract_math import operations
+from tract_querier.tractography import Tractography
 
 
 def test_help_option(script_runner):
@@ -20,11 +25,6 @@ def test_tract_math_count(script_runner):
 
 
 def test_scalar_compute_most_names_missing_scalar_and_file():
-    import numpy
-    import pytest
-    from tract_querier.tractography import Tractography
-    from tract_querier.tract_math import operations
-
     def tractography(scalars):
         tracts = [
             numpy.c_[numpy.arange(n, dtype=float), numpy.zeros((n, 2))]
