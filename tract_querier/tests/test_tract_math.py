@@ -116,3 +116,17 @@ def test_scalar_compute_most_all_uses_union_of_scalars(order, capsys):
         for template in ('mean', 'std'):
             md = float(row['per tract distance weighted %s md' % template])
             assert numpy.isnan(md) == (i == 1)
+
+
+def test_scalar_compute_most_all_header_independent_of_file_order(capsys):
+    def tractography(scalar):
+        tracts = [numpy.c_[numpy.arange(4, dtype=float), numpy.zeros(4), numpy.zeros(4)]]
+        return Tractography(tracts, {scalar: [numpy.full((4, 1), .5)]})
+
+    headers = []
+    for names in (('a', 'b'), ('b', 'a')):
+        files = {'a': tractography('fa'), 'b': tractography('md')}
+        operations['scalar_compute_most']([(n, files[n]) for n in names], 'all')
+        headers.append(capsys.readouterr().out.strip().splitlines()[0])
+    assert headers[0] == headers[1]
+    assert 'weighted mean fa' in headers[0] and 'weighted mean md' in headers[0]

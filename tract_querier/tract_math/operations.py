@@ -71,9 +71,11 @@ def scalar_per_tract_mean_std(optional_flags, tractographies, scalar):
 @tract_math_operation('<scalar>: calculates many DTI measurements along each tract if there are two tensor data attributes: "tensor1" and "tensor2"', needs_one_tract=False)
 def scalar_compute_most(optional_flags, tractographies, scalar):
     if scalar == 'all':
-        # Union over the files, in order of first appearance
+        # Union over the files taken in file-name order (first appearance),
+        # so that the header does not depend on the order of the files
         scalars = list(OrderedDict.fromkeys(
-            s for _, t in tractographies for s in t.tracts_data().keys()
+            s for _, t in sorted(tractographies, key=lambda nt: nt[0])
+            for s in t.tracts_data().keys()
             if not s.startswith("tensor")))
     else:
         scalars = [scalar]
@@ -102,7 +104,7 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
 
             measurement_dict = tensor_operations.compute_all_measures(
                 tract, list(measure_templates), scalars=tract_scalars, resolution=1.)
-            measurement_dicts.append((tract_name, default_tract_name, measurement_dict))
+            measurement_dicts.append((tract_name, default_tract_name, tract_scalars, measurement_dict))
     except KeyError:
         traceback.print_exc(file=sys.stdout)
         raise ValueError("Tractography does not contain this tensor data")
@@ -117,12 +119,14 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
     measures = [
         k for t in measure_templates
         for k in ([t % s for s in scalar_order] if '%s' in t else [t])]
-    for tract_name, default_tract_name, measurement_dict in measurement_dicts:
+    for tract_name, default_tract_name, tract_scalars, measurement_dict in measurement_dicts:
+        absent = {
+            t % s for t in measure_templates if '%s' in t
+            for s in scalar_order if s not in tract_scalars}
         results = set_dictionary_from_use_filenames_as_index(
             optional_flags, tract_name, default_tract_name, results,
             OrderedDict(
-                (k, measurement_dict.get(k, numpy.nan) if k.endswith(tuple(scalar_order))
-                 else measurement_dict[k])
+                (k, numpy.nan if k in absent else measurement_dict[k])
                 for k in measures)
         )
 
