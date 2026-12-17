@@ -1199,9 +1199,10 @@ def prototype_tract(
             intersection_threshold=intersection_threshold, clean=clean
         )
 
+    # negative: keep leaves in the |minimum_level| deepest levels
     if minimum_level < 0:
         max_level = max((obb.level for obb in obb_tree))
-        minimum_level = max_level + 1 - minimum_level
+        minimum_level = max_level + minimum_level
 
     leave_centers = array(
         [obb.center for obb in obb_tree if obb.left is None and obb.right is None and obb.level >
