@@ -71,9 +71,10 @@ def scalar_per_tract_mean_std(optional_flags, tractographies, scalar):
 @tract_math_operation('<scalar>: calculates many DTI measurements along each tract if there are two tensor data attributes: "tensor1" and "tensor2"', needs_one_tract=False)
 def scalar_compute_most(optional_flags, tractographies, scalar):
     if scalar == 'all':
-        get_reference_tract = tractographies[0][1]
-        scalars = [
-            s for s in get_reference_tract.tracts_data().keys() if not s.startswith("tensor")]
+        # Union over the files, in order of first appearance
+        scalars = list(OrderedDict.fromkeys(
+            s for _, t in tractographies for s in t.tracts_data().keys()
+            if not s.startswith("tensor")))
     else:
         scalars = [scalar]
     results = OrderedDict()
@@ -89,7 +90,10 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
     found_scalars = set(scalars)
     try:
         for default_tract_name, (tract_name, tract) in enumerate(tractographies):
-            tract_scalars = list(scalars)
+            # A scalar of 'all' missing from this file is filled with NaN below;
+            # an explicitly named one is requested and raises
+            tract_scalars = [
+                s for s in scalars if scalar != 'all' or s in tract.tracts_data().keys()]
             for tensor, names in tensor_scalars.items():
                 if tensor in tract.tracts_data().keys():
                     tract = tensor_operations.decorate_tract_with_measures(tract, tensor)
@@ -103,8 +107,8 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
         traceback.print_exc(file=sys.stdout)
         raise ValueError("Tractography does not contain this tensor data")
 
-    # Tractographies without tensor data lack the tensor measures: fill
-    # them with NaN so that every tractography keeps its own row. The
+    # Tractographies lacking some of the 'all' scalars or tensor measures:
+    # fill them with NaN so that every tractography keeps its own row. The
     # column order follows the measure templates, independent of the
     # order of the tractographies
     scalar_order = [
@@ -117,7 +121,7 @@ def scalar_compute_most(optional_flags, tractographies, scalar):
         results = set_dictionary_from_use_filenames_as_index(
             optional_flags, tract_name, default_tract_name, results,
             OrderedDict(
-                (k, measurement_dict.get(k, numpy.nan) if k.endswith(tuple(tensor_scalars))
+                (k, measurement_dict.get(k, numpy.nan) if k.endswith(tuple(scalar_order))
                  else measurement_dict[k])
                 for k in measures)
         )

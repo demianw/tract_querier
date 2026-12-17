@@ -90,3 +90,29 @@ def test_scalar_compute_most_tractographies_with_and_without_tensor(
                 numpy.testing.assert_allclose(tensor_fa, fa_tensor, rtol=1e-6)
             else:
                 assert numpy.isnan(tensor_fa)
+
+
+@pytest.mark.parametrize('order', [(0, 1), (1, 0)])
+def test_scalar_compute_most_all_uses_union_of_scalars(order, capsys):
+    file_scalars = [('fa', 'md'), ('fa',)]
+
+    def tractography(scalars):
+        tracts = [
+            numpy.c_[numpy.arange(n, dtype=float), numpy.zeros(n), numpy.zeros(n)]
+            for n in (4, 6)
+        ]
+        return Tractography(tracts, {
+            s: [numpy.full((len(t), 1), .5) for t in tracts] for s in scalars})
+
+    operations['scalar_compute_most'](
+        [(str(i), tractography(file_scalars[i])) for i in order], 'all')
+    lines = capsys.readouterr().out.strip().splitlines()
+    rows = list(csv.DictReader(lines, dialect='excel-tab'))
+    assert [row['tract file #'] for row in rows] == ['0', '1']
+    assert lines[0].split('\t')[1:3] == [
+        'per tract distance weighted mean fa', 'per tract distance weighted mean md']
+    for row, i in zip(rows, order):
+        assert float(row['per tract distance weighted mean fa']) == .5
+        for template in ('mean', 'std'):
+            md = float(row['per tract distance weighted %s md' % template])
+            assert numpy.isnan(md) == (i == 1)
