@@ -4,7 +4,7 @@ import numpy
 import pytest
 
 tract_obb = pytest.importorskip(
-    "tract_querier.tract_math.tract_obb", reason="needs #143 on NumPy 2",
+    "tract_querier.tract_math.tract_obb", reason="needs #143 on NumPy >= 2.4",
     exc_type=ImportError
 )
 
