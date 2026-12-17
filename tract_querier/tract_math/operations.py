@@ -61,9 +61,10 @@ def scalar_per_tract_mean_std(optional_flags, tractographies, scalar):
             results = set_dictionary_from_use_filenames_as_index(optional_flags,
                                                                    tract_name, default_tract_name,
                                                                    results, measurement_dict)
-    except KeyError:
+    except KeyError as missing_data:
         traceback.print_exc(file=sys.stdout)
-        raise ValueError("Tractography does not contain this scalar data")
+        raise ValueError(
+            "Tractography %s does not contain the data %s" % (tract_name, missing_data))
 
     return results
 
@@ -124,8 +125,8 @@ def scalar_tract_mean_std(optional_flags, tractography, scalar):
 
         return result
 
-    except KeyError:
-        raise ValueError("Tractography does not contain this scalar data")
+    except KeyError as missing_data:
+        raise ValueError("Tractography does not contain the data %s" % missing_data)
 
 
 @tract_math_operation('<scalar>: calculates median of a scalar quantity for each tract')
@@ -141,8 +142,8 @@ def scalar_tract_median(optional_flags, tractography, scalar):
             result['median %s' % scalar].append(float(numpy.median(t)))
 
         return result
-    except KeyError:
-        raise ValueError("Tractography does not contain this scalar data")
+    except KeyError as missing_data:
+        raise ValueError("Tractography does not contain the data %s" % missing_data)
 
 
 @tract_math_operation('<scalar>: calculates mean and std of a scalar quantity over tracts')
@@ -157,8 +158,8 @@ def scalar_mean_std(optional_flags, tractography, scalar):
             ('std %s' % scalar, float(std))
         ))
 
-    except KeyError:
-        raise ValueError("Tractography does not contain this scalar data")
+    except KeyError as missing_data:
+        raise ValueError("Tractography does not contain the data %s" % missing_data)
 
 
 @tract_math_operation('<scalar>: calculates median of a scalar quantity over tracts')
@@ -172,8 +173,8 @@ def scalar_median(optional_flags, tractography, scalar):
             ('median %s' % scalar, float(median)),
         ))
 
-    except KeyError:
-        raise ValueError("Tractography does not contain this scalar data")
+    except KeyError as missing_data:
+        raise ValueError("Tractography does not contain the data %s" % missing_data)
 
 
 @tract_math_operation(': Dumps all the data in the tractography', needs_one_tract=True)
