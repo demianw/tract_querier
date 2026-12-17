@@ -402,11 +402,11 @@ def tract_tract_confidence(optional_flags, tractography, bins, qty, file_output=
     tracts_length_bin = []
     for i, tract in enumerate(tracts):
         lengths[i] = tract_operations.tract_length(tract)
-        tracts_prob_data.append(numpy.zeros(len(tract)))
-        tracts_length_bin.append(numpy.zeros(len(tract)))
+        tracts_prob_data.append(numpy.zeros((len(tract), 1)))
+        tracts_length_bin.append(numpy.zeros((len(tract), 1)))
 
     length_histogram_counts, length_histogram_bins = numpy.histogram(
-        lengths, normed=True, bins=bins)
+        lengths, density=True, bins=bins)
 
     for i in range(1, bins):
         tract_log_prob = []
@@ -420,10 +420,8 @@ def tract_tract_confidence(optional_flags, tractography, bins, qty, file_output=
                 numpy.log(tractography.tracts_data()[qty][j]).sum())
         tract_log_prob = numpy.array(tract_log_prob)
         tract_log_prob = numpy.nan_to_num(tract_log_prob)
-        lp_a0 = tract_log_prob[tract_log_prob < 0].max()
-        tract_log_prob_total = numpy.log(
-            numpy.exp(tract_log_prob - lp_a0).sum()) + lp_a0
-        tract_prob = numpy.exp(tract_log_prob - tract_log_prob_total)
+        tract_prob = numpy.exp(tract_log_prob - tract_log_prob.max())
+        tract_prob /= tract_prob.sum()
 
         for tract_number, tract_prob in zip(indices_bin, tract_prob):
             tracts_prob_data[tract_number][:] = tract_prob
