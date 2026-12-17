@@ -3,6 +3,9 @@
 
 import re
 
+import numpy
+import pytest
+
 from tract_querier.tests import datasets
 
 
@@ -20,7 +23,6 @@ def test_tract_math_count(script_runner):
 
 
 def _middle_bin_tract_confidence(tmp_path, qty):
-    import numpy
     from tract_querier.tractography import Tractography
     from tract_querier.tract_math import operations
 
@@ -43,25 +45,22 @@ def _middle_bin_tract_confidence(tmp_path, qty):
     )
 
 
-def test_tract_tract_confidence_normal_bin(tmp_path):
-    import numpy
-
-    qty = [numpy.full((n, 1), q) for n, q in zip([3, 6, 6, 9], [.5, .5, .25, .5])]
+@pytest.mark.parametrize('middle_qty', [(.5, .25), (1., 2.)])
+def test_tract_tract_confidence_normal_bin(tmp_path, middle_qty):
+    # The second case has non-negative summed log-probabilities (qty >= 1)
+    points = [3, 6, 6, 9]
+    qty = [
+        numpy.full((n, 1), q)
+        for n, q in zip(points, [.5, *middle_qty, .5])
+    ]
     tprob = _middle_bin_tract_confidence(tmp_path, qty)
 
-    # Log-sum-exp normalisation as computed before the fix
-    tract_log_prob = numpy.array([numpy.log(q).sum() for q in qty[1:3]])
-    lp_a0 = tract_log_prob[tract_log_prob < 0].max()
-    tract_log_prob_total = numpy.log(
-        numpy.exp(tract_log_prob - lp_a0).sum()) + lp_a0
-    numpy.testing.assert_allclose(
-        tprob, numpy.exp(tract_log_prob - tract_log_prob_total)
-    )
+    # Both middle tracts have 6 points: likelihood = qty ** 6
+    likelihood = numpy.array(middle_qty) ** 6
+    numpy.testing.assert_allclose(tprob, likelihood / likelihood.sum())
 
 
 def test_tract_tract_confidence_zero_quantity_sums_to_one(tmp_path):
-    import numpy
-
     # A zero in qty makes the summed log-probability -inf (-1.8e308 after
     # nan_to_num) for both tracts of the middle bin.
     qty = [numpy.full((n, 1), .5) for n in [3, 6, 6, 9]]
