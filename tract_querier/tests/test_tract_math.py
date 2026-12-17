@@ -38,3 +38,12 @@ def test_scalar_tract_mean_std_names_missing_scalar():
 
     with pytest.raises(ValueError, match="'md'"):
         operations['scalar_tract_mean_std'](Tractography(tracts), 'md')
+
+
+@pytest.mark.parametrize(
+    'operation', ['scalar_tract_median', 'scalar_mean_std', 'scalar_median'])
+def test_scalar_operations_name_missing_scalar(operation):
+    tracts = [numpy.c_[numpy.arange(n, dtype=float), numpy.zeros((n, 2))] for n in (4, 6)]
+
+    with pytest.raises(ValueError, match="'md'"):
+        operations[operation](Tractography(tracts), 'md')
